@@ -1,4 +1,89 @@
-Soon™
+# Project Pentagon
 
-Basic Description:
-Exynos 990 devices(Soon Other SOC's and devices), alot of progress done onto it, iOS: Almost perfect, Windows: Needs more drivers, Linux: Soon, Android: Natively run, All variety of roms will be provided, MacOS: Soon(Will be very easy to do)
+Multiple operating systems on Exynos 990 phones, starting with the **Galaxy S20 FE**
+(`r8s`, SM-G780F). Other Exynos 990 devices and other SoCs later.
+
+| OS | State on the S20 FE |
+|---|---|
+| Android | Runs natively (stock and custom ROMs) |
+| Windows 11 ARM64 | Boots and is usable; drivers in progress |
+| iOS 16.5 | Not booted on the S20 FE yet; ported from Jesvi-iOS |
+| Linux | Soon |
+| macOS | Planned |
+
+Legend: ✅ works on the S20 FE · 🔧 in progress · 🧪 built, not yet tested on the S20 FE ·
+⏳ expected to carry over, untested · ❌ not working yet
+
+---
+
+## Galaxy S20 FE (r8s) status
+
+### Windows 11 ARM64
+
+Source: [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-windows)
+(branch `exynos990-s20`). Silicium UEFI (Mu-Silicium) plus our own drivers.
+
+| Area | Status | Notes |
+|---|---|---|
+| Boot | ✅ | From internal UFS storage, test-signed drivers |
+| CPU | ✅ | 6 cores (4× Cortex-A55, 2× Cortex-A76) |
+| CPU, 8 cores | ❌ | The 2 Mongoose M5 cores start, but Windows stops (0x3E): their CPU features differ. Separate experimental image (`Mu-r8s-8cores.img`) |
+| Storage | ✅ | UFS |
+| Display | ✅ | UEFI framebuffer; software rendering |
+| Touchscreen | ✅ | As a touchscreen; the on-screen keyboard pops up |
+| Buttons | ✅ | Volume, power button |
+| Battery | ✅ | Level and charging (MAX77705) |
+| Restart | ✅ | |
+| Shut down | 🧪 | |
+| Dual boot | ✅ | Switch both ways: "Windows" app / quick settings tile in Android, "Restart to Android" on the Windows desktop |
+| Wi-Fi | 🔧 | Qualcomm QCA6390 on PCIe. Chip powered and seen by Windows as a PCI device; interrupts next. Qualcomm's ARM64 driver exists for this exact chip |
+| USB host | 🔧 | Controller works; USB-C hubs/OTG devices not detected yet |
+| GPU acceleration | ❌ | Mali-G77; no Windows driver yet |
+| Audio | ❌ | |
+| Bluetooth | ❌ | Same chip as Wi-Fi |
+| Cameras, cellular, sensors, fingerprint | ❌ | |
+| HDMI out (USB-C DisplayPort) | ❌ | After GPU acceleration |
+
+### iOS 16.5
+
+Base: [Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS), which runs iOS 16.5 on the
+Galaxy S20, S20+ and S20 Ultra. Jesvi-iOS lists the S20 FE as not booted yet, so nothing
+below is confirmed on the S20 FE.
+
+Listed here are only the parts of Jesvi-iOS that use hardware the S20 FE shares with the
+S20 (the Exynos 990 chip and its companions). Those should carry over once iOS boots.
+
+| Area | Status | From Jesvi-iOS (S20 LTE) |
+|---|---|---|
+| Boot | 🔧 | XNU loader and kernel; the S20 FE profile still has to be made |
+| Graphics | ⏳ | Metal on Mali-G77, OpenGL ES through Mesa |
+| Storage | ⏳ | UFS, microSD (exFAT) |
+| USB | ⏳ | USB networking, serial console, Finder file access |
+| Power | ⏳ | USB PD charging, thermal management |
+| Cellular | ⏳ | LTE data, VoLTE, SMS (needs testing: modem setup may differ) |
+
+Not listed because the S20 FE's hardware differs from the S20's, so these need their own
+work: Wi-Fi and Bluetooth (the S20 FE has a Qualcomm QCA6390, not the S20's Broadcom chip),
+touchscreen, display panel (FHD+ 120 Hz, no QHD), cameras, fingerprint sensor, audio and
+sensors.
+
+Limits that apply anyway (from Jesvi-iOS): App Store downloads don't work (FairPlay DRM),
+iMessage and FaceTime are unavailable, Apple ID setup needs a companion Mac.
+
+### Android
+
+Runs natively: stock firmware and custom ROMs (for example ArtisanROM).
+
+### Linux, macOS
+
+Not started.
+
+---
+
+## Credits
+
+- [Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS) by Jesvi Jonathan and contributors: the iOS base
+- [Project Silicium / Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium): the UEFI under Windows
+- [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-windows): the Windows port
+
+Independent of Apple, Microsoft and Samsung.
