@@ -37,7 +37,7 @@ Source: [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-
 | Shut down | 🧪 | |
 | Dual boot | ✅ | Switch both ways: "Windows" app / quick settings tile in Android, "Restart to Android" on the Windows desktop |
 | Wi-Fi | ✅ | Qualcomm QCA6390 on PCIe, with Qualcomm's ARM64 driver (patched locally for the Exynos's lack of MSI). Connects to WPA2 networks and runs at full speed. Needs the UEFI's Wi-Fi boot mode |
-| USB host | 🔧 | Controller works; USB-C hubs/OTG devices not detected yet |
+| USB host | ✅ | Keyboards and USB hubs work (USB 2.0 speed; USB 3 not yet). Hubs need the UEFI's always-on USB power setting |
 | GPU acceleration | ❌ | Mali-G77; no Windows driver yet |
 | Audio | ❌ | |
 | Bluetooth | ❌ | Same chip as Wi-Fi |
