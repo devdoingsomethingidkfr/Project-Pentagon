@@ -85,5 +85,6 @@ Not started.
 - [Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS) by Jesvi Jonathan and contributors: the iOS base
 - [Project Silicium / Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium): the UEFI under Windows
 - [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-windows): the Windows port
+- [halal-beef](https://github.com/halal-beef): Mu-Silicium work on Exynos devices and [fixgpt](https://github.com/halal-beef/fixgpt) (the Samsung GPT header fix Windows needs)
 
 Independent of Apple, Microsoft and Samsung.
