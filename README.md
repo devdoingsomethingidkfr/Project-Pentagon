@@ -40,7 +40,7 @@ Source: [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-
 | GPU acceleration | 🔧 | Our own Mali-G77 display driver: 120 Hz with vsync and a smooth desktop and animations. Direct3D/Vulkan rendering and video decoding not yet |
 | Audio | ❌ | |
 | Bluetooth | ❌ | Same chip as Wi-Fi |
-| Cameras | 🔧 | All 4 cameras answer. The main camera (S5K2LD) takes real photos in a firmware test; front camera (IMX616) picture in progress. No Windows camera driver yet |
+| Cameras | 🔧 | All 4 cameras answer. The main (S5K2LD) and front (IMX616) cameras take real photos in a firmware test. No autofocus and no Windows camera driver yet |
 | Cellular, sensors, fingerprint | ❌ | |
 | HDMI out (USB-C DisplayPort) | ❌ | After GPU acceleration |
 
