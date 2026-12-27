@@ -26,10 +26,9 @@ Source: [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-
 | Area | Status | Notes |
 |---|---|---|
 | Boot | ✅ | From internal UFS storage, test-signed drivers |
-| CPU | ✅ | 6 cores (4× Cortex-A55, 2× Cortex-A76) |
-| CPU, 8 cores | ❌ | The 2 Mongoose M5 cores start, but Windows stops (0x3E): their CPU features differ. Separate experimental image (`Mu-r8s-8cores.img`) |
+| CPU | ✅ | All 8 cores (4× Cortex-A55, 2× Cortex-A76, 2× Mongoose M5), with the right big/little scheduling. Windows is only told about CPU features every core has, so browsers (Edge, Brave) work |
 | Storage | ✅ | UFS |
-| Display | ✅ | UEFI framebuffer; software rendering |
+| Display | ✅ | 120 Hz |
 | Touchscreen | ✅ | As a touchscreen; the on-screen keyboard pops up |
 | Buttons | ✅ | Volume, power button |
 | Battery | ✅ | Level and charging (MAX77705) |
@@ -38,10 +37,11 @@ Source: [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-
 | Dual boot | ✅ | Switch both ways: "Windows" app / quick settings tile in Android, "Restart to Android" on the Windows desktop |
 | Wi-Fi | ✅ | Qualcomm QCA6390 on PCIe, with Qualcomm's ARM64 driver (patched locally for the Exynos's lack of MSI). Connects to WPA2 networks and runs at full speed. Needs the UEFI's Wi-Fi boot mode |
 | USB host | ✅ | Keyboards and USB hubs work (USB 2.0 speed; USB 3 not yet). Hubs need the UEFI's always-on USB power setting |
-| GPU acceleration | ❌ | Mali-G77; no Windows driver yet |
+| GPU acceleration | 🔧 | Our own Mali-G77 display driver: 120 Hz with vsync and a smooth desktop and animations. Direct3D/Vulkan rendering and video decoding not yet |
 | Audio | ❌ | |
 | Bluetooth | ❌ | Same chip as Wi-Fi |
-| Cameras, cellular, sensors, fingerprint | ❌ | |
+| Cameras | 🔧 | All 4 cameras answer. The main camera (S5K2LD) takes real photos in a firmware test; front camera (IMX616) picture in progress. No Windows camera driver yet |
+| Cellular, sensors, fingerprint | ❌ | |
 | HDMI out (USB-C DisplayPort) | ❌ | After GPU acceleration |
 
 ### iOS 16.5
@@ -85,6 +85,6 @@ Not started.
 - [Jesvi-iOS](https://github.com/jesvi-eulah/Jesvi-iOS) by Jesvi Jonathan and contributors: the iOS base
 - [Project Silicium / Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium): the UEFI under Windows
 - [exynos990-windows](https://github.com/devdoingsomethingidkfr/exynos990-windows): the Windows port
-- [halal-beef](https://github.com/halal-beef): Mu-Silicium work on Exynos devices and [fixgpt](https://github.com/halal-beef/fixgpt) (the Samsung GPT header fix Windows needs)
+- [halal-beef](https://github.com/halal-beef): Mu-Silicium work on Exynos devices and [fixgpt](https://github.com/halal-beef/fixgpt) (the Samsung GPT header fix Windows needs), and the tip behind the 8-core fix
 
 Independent of Apple, Microsoft and Samsung.
