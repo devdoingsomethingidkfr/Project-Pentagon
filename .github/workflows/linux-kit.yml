@@ -1,0 +1,104 @@
+name: Linux kit (Galaxy S20 FE)
+
+# Builds what the Pentagon recovery needs to put Linux on the S20 FE: pulpoff's linux-r8s kernel
+# as a UEFI program (started by the Windows UEFI through GRUB), its device tree with UFS on, its
+# modules, Pentagon's small start-up (initramfs) and GRUB for arm64. Run by hand; "publish"
+# makes a GitHub pre-release of the files.
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_ref:
+        description: "linux-r8s branch, tag or commit"
+        default: "main"
+      tag:
+        description: "Release tag (with publish)"
+        default: "linux-kit-0.1"
+      publish:
+        description: "Publish a pre-release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  kit:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential bc bison flex libssl-dev libelf-dev device-tree-compiler \
+            kmod cpio xz-utils zstd busybox-static e2fsck-static grub-efi-arm64-bin grub-common
+
+      - name: Kernel source
+        run: |
+          git clone -q --depth 1 --branch "${{ inputs.kernel_ref }}" https://github.com/pulpoff/linux-r8s linux \
+            || { git clone -q https://github.com/pulpoff/linux-r8s linux && git -C linux checkout -q "${{ inputs.kernel_ref }}"; }
+          git -C linux log -1 --format='%H %s' | tee kernel-commit.txt
+
+      - name: Build the kernel
+        working-directory: linux
+        run: |
+          make -s O=out r8s_defconfig
+          # No built-in initramfs (VibeOS's): GRUB hands Pentagon's own to the kernel
+          scripts/config --file out/.config --set-str INITRAMFS_SOURCE "" --enable EFI --enable EFI_STUB --enable EFI_ZBOOT
+          make -s O=out olddefconfig
+          make -s O=out -j$(nproc) vmlinuz.efi modules exynos/exynos990-r8s.dtb
+          ls -l out/arch/arm64/boot/vmlinuz.efi
+
+      - name: Kit
+        run: |
+          set -e
+          K=kit; mkdir -p $K
+          cp linux/out/arch/arm64/boot/vmlinuz.efi $K/
+          cp linux/out/arch/arm64/boot/dts/exynos/exynos990-r8s.dtb $K/
+          # the released device trees have UFS switched on (the source keeps it off for test kernels)
+          fdtput -t s $K/exynos990-r8s.dtb /soc@0/ufs@13100000 status okay
+          fdtput -t s $K/exynos990-r8s.dtb /soc@0/phy@13104000 status okay
+          make -s -C linux O=out INSTALL_MOD_PATH=$PWD/mods INSTALL_MOD_STRIP=1 modules_install
+          rm -f mods/lib/modules/*/build mods/lib/modules/*/source
+          # as usr/lib/modules: every distro here has /lib -> usr/lib, and busybox tar would
+          # replace that link with a folder
+          mkdir -p modroot/usr/lib && cp -a mods/lib/modules modroot/usr/lib/
+          tar -C modroot -cJf $K/modules.tar.xz usr
+          ls mods/lib/modules > $K/kernel-release.txt
+          # the start-up: busybox, e2fsck, Pentagon's init
+          R=initrd; mkdir -p $R/bin $R/sbin $R/dev
+          cp /bin/busybox $R/bin/busybox
+          cp /sbin/e2fsck.static $R/sbin/e2fsck
+          install -m 755 linux-r8s/init $R/init
+          (cd $R && find . | cpio -o -H newc --owner=0:0 2>/dev/null | gzip -9) > $K/initrd.img
+          # GRUB for arm64 UEFI, with a small built-in config that loads the ESP's menu
+          grub-mkstandalone -O arm64-efi -o $K/grubaa64.efi \
+            --modules="part_gpt fat ext2 search search_fs_file configfile linux fdt chain echo test normal efi_gop" \
+            "boot/grub/grub.cfg=linux-r8s/grub-embed.cfg"
+          cp kernel-commit.txt linux/out/.config $K/ && mv $K/.config $K/kernel-config.txt
+          cat > $K/SOURCES.txt <<EOF
+          Kernel: https://github.com/pulpoff/linux-r8s ($(cat kernel-commit.txt)), GPL-2.0, built with
+          r8s_defconfig and INITRAMFS_SOURCE="" (kernel-config.txt is the full configuration).
+          Start-up: linux-r8s/init in https://github.com/devdoingsomethingidkfr/project-pentagon, with
+          Ubuntu 24.04's busybox-static and e2fsck-static (GPL-2.0; sources from Ubuntu's archive).
+          GRUB: Ubuntu 24.04's grub-efi-arm64-bin (GPL-3.0), grub-mkstandalone.
+          EOF
+          (cd $K && sha256sum * > SHA256SUMS)
+          tar -C $K -cf pentagon-linux-r8s.tar .
+          ls -l $K pentagon-linux-r8s.tar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pentagon-linux-r8s
+          path: |
+            pentagon-linux-r8s.tar
+            kit/SHA256SUMS
+
+      - name: Publish (pre-release)
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.tag }}" pentagon-linux-r8s.tar kit/SHA256SUMS --prerelease \
+            --target "$GITHUB_SHA" --title "${{ inputs.tag }}: Linux kit for the Galaxy S20 FE (test)" \
+            --notes "Test pre-release for the Pentagon recovery's Linux installer. Kernel: pulpoff/linux-r8s $(cut -d' ' -f1 kernel-commit.txt). Not tested on the phone yet. Sources: SOURCES.txt inside the tar."

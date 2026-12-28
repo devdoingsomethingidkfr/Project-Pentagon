@@ -1,0 +1,42 @@
+#!/bin/busybox sh
+# Project Pentagon: the Galaxy S20 FE's Linux start-up (initramfs), for pulpoff's linux-r8s kernel
+# started by the Windows UEFI through GRUB. It finds the root partition by its GPT name
+# (pentagon.root=NAME on the command line, default "win"), checks it, mounts it and starts the
+# distro's own init. The SoC watchdog is fed while this runs (it may already be running).
+/bin/busybox mkdir -p /bin /sbin /proc /sys /dev /run /tmp /newroot
+/bin/busybox --install -s
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mount -t tmpfs tmpfs /run
+
+log() { echo "pentagon-init: $*" > /dev/kmsg; echo "pentagon-init: $*" > /dev/tty0 2>/dev/null; }
+log "kernel $(uname -r)"
+
+WD=
+if [ -c /dev/watchdog0 ]; then watchdog -T 60 -t 10 /dev/watchdog0 && WD=1 && log "watchdog fed"; fi
+
+NAME=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^pentagon\.root=//p' | tail -1)
+[ -n "$NAME" ] || NAME=win
+dev=
+for i in $(seq 100); do
+	for u in /sys/class/block/sd*/uevent; do
+		grep -qx "PARTNAME=$NAME" "$u" 2>/dev/null && { dev=/dev/$(sed -n 's/^DEVNAME=//p' "$u"); break 2; }
+	done
+	sleep 0.1
+done
+if [ -z "$dev" ]; then log "no partition named $NAME: dropping to a shell"; exec sh; fi
+log "root: $dev ($NAME)"
+e2fsck -p "$dev" > /dev/kmsg 2>&1 || { log "e2fsck -p failed: e2fsck -fy"; e2fsck -fy "$dev" > /dev/kmsg 2>&1; }
+mount -t ext4 -o rw "$dev" /newroot || mount -t ext4 -o ro "$dev" /newroot || { log "cannot mount $dev"; exec sh; }
+INIT=/sbin/init; [ -x /newroot$INIT ] || INIT=/lib/systemd/systemd
+[ -x /newroot$INIT ] || [ -L /newroot$INIT ] || { log "no init in $NAME"; exec sh; }
+
+# Stop feeding without the magic close: the kernel keeps the hardware fed until systemd
+# (RuntimeWatchdogSec in /etc/systemd/system.conf.d/pentagon.conf) opens it.
+[ -n "$WD" ] && killall -9 watchdog
+mount --move /dev /newroot/dev 2>/dev/null
+mount --move /run /newroot/run 2>/dev/null
+umount /sys /proc 2>/dev/null
+log "switch_root to $INIT"
+exec switch_root /newroot $INIT
